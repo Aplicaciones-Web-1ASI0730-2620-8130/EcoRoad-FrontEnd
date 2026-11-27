@@ -7,7 +7,7 @@ test('real incident workflow uses ASP.NET resources and reloads actions and evid
   let status = 'Open'
   let actions = []
   let evidence = []
-  const incident = () => ({ id: 'i1', companyId: 'c1', alertId: 'a1', projectId: 'p1', sectionId: 's1', title: 'PM10', description: 'Polvo', severity: 'Critical', status, openedAt: '2026-11-14T00:00:00Z', correctiveActions: actions, fieldEvidences: evidence })
+  const incident = () => ({ id: 'i1', companyId: 'c1', alertId: 'a1', projectId: 'p1', sectionId: 's1', title: 'PM10', description: 'Polvo', severity: 'Critical', status, openedAt: '2026-11-14T00:00:00Z', attendedAt: ['Attended', 'Closed'].includes(status) ? '2026-11-14T02:00:00Z' : null, closedAt: status === 'Closed' ? '2026-11-14T03:00:00Z' : null, closedBy: status === 'Closed' ? 'u1' : null, correctiveActions: actions, fieldEvidences: evidence })
   const fetchImpl = async (url, options = {}) => {
     const path = new URL(url).pathname
     const body = options.body && JSON.parse(options.body)
@@ -43,7 +43,11 @@ test('real incident workflow uses ASP.NET resources and reloads actions and evid
   assert.equal((await api.addEvidence('i1', 'Foto', 'https://example.com/foto.jpg')).evidence[0].note, 'Foto')
   assert.deepEqual(calls.find((call) => call.path.endsWith('/evidence')).body, { notes: 'Foto', fileUrl: 'https://example.com/foto.jpg', registeredBy: 'u1' })
   assert.equal((await api.resolve('i1')).status, 'resolved')
-  assert.equal((await api.close('i1')).status, 'closed')
+  const closed = await api.close('i1')
+  assert.equal(closed.status, 'closed')
+  assert.equal(closed.closedBy, 'u1')
+  assert.equal((await api.get('i1')).attendedAt, '2026-11-14T02:00:00Z')
+  assert.equal((await api.get('i1')).closedAt, '2026-11-14T03:00:00Z')
   assert.deepEqual(calls.find((call) => call.path.endsWith('/closure')).body, { closedBy: 'u1', notes: null })
 })
 
