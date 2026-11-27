@@ -87,7 +87,9 @@ onMounted(async () => {
           <div class="reports-metrics"><div v-for="[key, label] in counts" :key="key"><span>{{ label }}</span><strong>{{ evidence[key].length }}</strong></div></div>
           <Button v-if="!report" label="Solicitar reporte" icon="pi pi-file-plus" :loading="loading" :disabled="!hasEvidence" @click="requestReport" /><p v-if="!hasEvidence" class="reports-empty">No hay fuentes para generar un reporte en este periodo.</p>
         </template><p v-else class="reports-empty">Consulta las fuentes para comenzar.</p>
-        <div v-if="report" class="reports-generated"><strong>Reporte {{ report.status === 'Generated' ? 'generado' : 'solicitado' }}</strong><span>ID: {{ report.id }}</span><span v-if="report.contentHash">SHA-256 de referencias: {{ report.contentHash }}</span>
+        <div v-if="report" class="reports-generated"><strong>Reporte {{ report.status === 'Generated' ? 'generado' : 'solicitado' }}</strong><span>ID: {{ report.id }}</span><span>Proyecto o sujeto ID: {{ report.subjectId }}</span><span v-if="report.contentHash">SHA-256 de referencias: {{ report.contentHash }}</span>
+          <div v-if="report.isSealed" class="reports-metrics"><div v-for="[key, label] in counts" :key="key"><span>{{ key === 'alertIds' ? 'Alertas referenciadas' : label }}</span><strong>{{ report[key]?.length || 0 }}</strong></div></div>
+          <p v-if="report.isSealed" class="reports-preview-footnote">Totales de referencias guardadas en el reporte. El periodo, el detalle de cada fuente y los frentes de trabajo no se almacenan; estos totales no prueban por sí solos qué datos correspondían al rango consultado.</p>
           <template v-if="!report.isSealed && evidence"><label>Texto de firma o referencia interna<input v-model="signature" type="text" maxlength="2000" /></label><Button label="Generar PDF" :disabled="!signature.trim()" :loading="loading" @click="generate" /></template>
           <Button v-if="report.isSealed" label="Descargar PDF" icon="pi pi-download" :loading="loading" @click="download" />
         </div>

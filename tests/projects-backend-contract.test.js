@@ -49,3 +49,24 @@ test('real project API adds a work front to the selected section', async () => {
   assert.equal(captured.headers.Authorization, 'Bearer session-token')
   assert.deepEqual(JSON.parse(captured.body), { name: 'Pavimentación', status: 'registered' })
 })
+
+test('project client follows session changes and surfaces permission and company errors', async () => {
+  let token = null
+  const calls = []
+  const fetchImpl = async (url, options) => {
+    calls.push(options.headers.Authorization || null)
+    if (!options.headers.Authorization) return Response.json({ message: 'Sesión requerida.' }, { status: 401 })
+    if (options.method === 'POST' && token === 'viewer') return Response.json({ message: 'Permiso requerido.' }, { status: 403 })
+    if (new URL(url).pathname.endsWith('/foreign')) return Response.json({ message: 'Proyecto no encontrado.' }, { status: 404 })
+    return Response.json([{ id: 'own', companyId: 'company-1', sections: [] }, { id: 'foreign', companyId: 'company-2', sections: [] }])
+  }
+  const api = createProjectBackendRepository({ baseUrl: 'http://localhost:5080/api/', fetchImpl,
+    getCompanyId: () => 'company-1', getToken: () => token })
+  await assert.rejects(() => api.listProjects(), /Sesión requerida/)
+  token = 'viewer'
+  assert.deepEqual((await api.listProjects()).map((project) => project.id), ['own'])
+  await assert.rejects(() => api.addWorkFront('own', 'section-1', 'Frente'), /Permiso requerido/)
+  token = 'manager'
+  await assert.rejects(() => api.getProject('foreign'), /Proyecto no encontrado/)
+  assert.deepEqual(calls, [null, 'Bearer viewer', 'Bearer viewer', 'Bearer manager'])
+})
