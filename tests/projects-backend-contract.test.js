@@ -12,11 +12,12 @@ test('real project API sends company and converts PK values to kilometers', asyn
         workFronts: [{ id: 'front-1', name: 'Movimiento de tierras', status: 'registered' }] }],
     }, { status: 201 })
   }
-  const api = createProjectBackendRepository({ baseUrl: 'http://localhost:5080/api/', fetchImpl, getCompanyId: () => 'company-1' })
+  const api = createProjectBackendRepository({ baseUrl: 'http://localhost:5080/api/', fetchImpl, getCompanyId: () => 'company-1', getToken: () => 'session-token' })
   const project = await api.registerProject({ name: 'Obra Vial', code: 'VIAL-01', sections: [
     { name: 'Tramo A', startPk: '00+000', endPk: '01+500', workFront: 'Movimiento de tierras' },
   ] })
   assert.equal(calls[0].url, 'http://localhost:5080/api/projects')
+  assert.equal(calls[0].headers.Authorization, 'Bearer session-token')
   assert.deepEqual(JSON.parse(calls[0].body), {
     companyId: 'company-1', name: 'Obra Vial', code: 'VIAL-01', status: 'registered',
     sections: [{ name: 'Tramo A', startKilometer: 0, endKilometer: 1.5,
@@ -31,7 +32,7 @@ test('real project API filters the listing to the selected company', async () =>
     { id: 'own', companyId: 'company-1', sections: [] },
     { id: 'other', companyId: 'company-2', sections: [] },
   ])
-  const api = createProjectBackendRepository({ baseUrl: 'http://localhost:5080/api/', fetchImpl, getCompanyId: () => 'company-1' })
+  const api = createProjectBackendRepository({ baseUrl: 'http://localhost:5080/api/', fetchImpl, getCompanyId: () => 'company-1', getToken: () => 'session-token' })
   assert.deepEqual((await api.listProjects()).map((project) => project.id), ['own'])
   await assert.rejects(() => api.getProject('other'), /no disponible/)
 })

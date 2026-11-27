@@ -1,4 +1,5 @@
 import { parseKilometerPost } from '../domain/road-section.js'
+import { getSessionToken } from '../../iam/application/iam-session.js'
 
 const projectPath = (id) => `projects/${encodeURIComponent(id)}`
 const sectionPath = (projectId, sectionId) => `${projectPath(projectId)}/sections/${encodeURIComponent(sectionId)}`
@@ -25,12 +26,14 @@ function projectFromBackend(project) {
   }
 }
 
-export function createProjectBackendRepository({ baseUrl, fetchImpl = globalThis.fetch, getCompanyId }) {
+export function createProjectBackendRepository({ baseUrl, fetchImpl = globalThis.fetch, getCompanyId, getToken = getSessionToken }) {
   const root = baseUrl.endsWith('/') ? baseUrl : `${baseUrl}/`
   async function request(path, { method = 'GET', body } = {}) {
+    const token = getToken()
     const response = await fetchImpl(new URL(path, root), {
       method,
-      headers: { Accept: 'application/json', ...(body ? { 'Content-Type': 'application/json' } : {}) },
+      headers: { Accept: 'application/json', ...(body ? { 'Content-Type': 'application/json' } : {}),
+        ...(token ? { Authorization: `Bearer ${token}` } : {}) },
       body: body ? JSON.stringify(body) : undefined,
     })
     const payload = response.status === 204 ? null : await response.json().catch(() => null)

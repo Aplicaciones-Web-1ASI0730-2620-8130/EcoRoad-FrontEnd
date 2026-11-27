@@ -50,7 +50,8 @@ router.beforeEach(async (to) => {
   if (!protectedArea) return true
   const user = await restoreSession()
   if (!user) return { path: '/iam/login', query: { redirect: to.fullPath } }
-  const required = to.path.startsWith('/iam/') ? 'manage_users'
+  const required = to.path === '/projects/new' ? 'manage_projects'
+    : to.path.startsWith('/iam/') ? 'manage_users'
     : to.path.startsWith('/compliance') ? 'generate_reports'
       : to.path.startsWith('/incidents') ? ['manage_incidents', 'corrective_actions', 'field_evidence']
       : to.path.startsWith('/assets') ? 'consult_sensors'

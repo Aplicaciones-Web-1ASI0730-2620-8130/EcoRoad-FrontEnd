@@ -65,7 +65,7 @@ defineProps({
       :aria-current="$route.name === 'iam-collaborators' ? 'page' : undefined"
     ><i class="pi pi-users" aria-hidden="true"></i> Colaboradores</RouterLink>
     <RouterLink
-      v-if="currentUser?.permissions?.includes('view_projects')"
+      v-if="currentUser?.permissions?.includes('manage_projects')"
       to="/projects/new"
       :class="{ active: $route.name === 'projects-new' }"
       :aria-current="$route.name === 'projects-new' ? 'page' : undefined"

@@ -3,6 +3,7 @@ import { createIamApiRepository } from '../infrastructure/iam-api-repository.js'
 import { createIamBackendRepository } from '../infrastructure/iam-backend-repository.js'
 import { useFakeApi } from '../../shared/infrastructure/api-mode.js'
 import { SELECTED_COMPANY_KEY } from '../../projects/infrastructure/demo-company.js'
+import { isExpiredJwt } from './session-token.js'
 
 const STORAGE_KEY = 'ecoroad.iam.session'
 const token = shallowRef(globalThis.sessionStorage?.getItem(STORAGE_KEY) || null)
@@ -19,7 +20,7 @@ export function clearSession() {
 }
 
 export async function restoreSession() {
-  if (!token.value) return null
+  if (!getSessionToken()) return null
   try {
     const { user } = await api.currentSession()
     currentUser.value = user
@@ -44,6 +45,9 @@ export async function signOut() {
   try { if (token.value) await api.signOut() } catch { /* An expired demo session is already signed out. */ } finally { clearSession() }
 }
 
-export function hasSessionToken() { return Boolean(token.value) }
-export function getSessionToken() { return token.value }
+export function hasSessionToken() { return Boolean(getSessionToken()) }
+export function getSessionToken() {
+  if (token.value && !useFakeApi && isExpiredJwt(token.value)) clearSession()
+  return token.value
+}
 export function getIamApi() { return api }

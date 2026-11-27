@@ -8,7 +8,7 @@ const permissionNames = {
   ConsultIndicators: 'consult_indicators', ConsultAlerts: 'consult_alerts',
   ManageIncidents: 'manage_incidents', RegisterCorrectiveActions: 'corrective_actions',
   RegisterFieldEvidence: 'field_evidence', GenerateReports: 'generate_reports',
-  ManageUsers: 'manage_users',
+  ManageUsers: 'manage_users', ManageProjects: 'manage_projects',
 }
 const backendRole = Object.fromEntries(Object.entries(roleNames).map(([key, value]) => [value, key]))
 const backendPermission = Object.fromEntries(Object.entries(permissionNames).map(([key, value]) => [value, key]))
