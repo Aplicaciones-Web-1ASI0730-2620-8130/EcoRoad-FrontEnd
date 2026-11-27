@@ -47,7 +47,10 @@ export function createIncidentBackendRepository({ baseUrl, getCompanyId, getToke
     const response = await fetchImpl(new URL(`${path(id, 'evidence')}/${encodeURIComponent(evidenceId)}/file`, root), {
       headers: { ...(getToken() ? { Authorization: `Bearer ${getToken()}` } : {}) },
     })
-    if (!response.ok) throw new Error(`No se pudo descargar la evidencia (HTTP ${response.status}).`)
+    if (!response.ok) {
+      const payload = await response.json().catch(() => null)
+      throw new Error(payload?.message || `No se pudo descargar la evidencia (HTTP ${response.status}).`)
+    }
     return response.blob()
   }
   async function loadLocations() {

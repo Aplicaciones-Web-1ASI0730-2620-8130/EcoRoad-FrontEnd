@@ -67,8 +67,8 @@ async function addEvidence() {
   let attachment = useFakeApi ? null : evidenceFile.value
   if (evidenceFile.value) {
     const file = evidenceFile.value
-    if (file.size > 2_000_000 || !['image/png', 'image/jpeg', 'application/pdf'].includes(file.type)) {
-      store.error.value = 'Adjunta un PNG, JPG o PDF de hasta 2 MB.'
+    if (file.size === 0 || file.size > 2_000_000 || !['image/png', 'image/jpeg', 'application/pdf'].includes(file.type)) {
+      store.error.value = 'Adjunta un PNG, JPG o PDF no vacío de hasta 2 MB.'
       return
     }
     if (useFakeApi) {

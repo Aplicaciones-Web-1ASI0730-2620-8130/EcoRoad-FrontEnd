@@ -82,3 +82,18 @@ test('real evidence uses authenticated multipart upload and download', async () 
     '/api/incidents/i1/evidence/upload', '/api/incidents/i1', '/api/incidents/i1/evidence/e1/file',
   ])
 })
+
+test('evidence download reports permission and missing-file errors from the backend', async () => {
+  const responses = [
+    Response.json({ message: 'No tienes permiso para consultar esta evidencia.' }, { status: 403 }),
+    Response.json({ message: 'El adjunto no existe.' }, { status: 404 }),
+  ]
+  const fetchImpl = async (_url, options) => {
+    assert.equal(options.headers.Authorization, 'Bearer token')
+    return responses.shift()
+  }
+  const api = createIncidentBackendRepository({ baseUrl: 'http://localhost/api/',
+    getCompanyId: () => 'c1', getToken: () => 'token', getCurrentUser: () => ({ id: 'u1' }), fetchImpl })
+  await assert.rejects(() => api.downloadEvidence('i1', 'e1'), /No tienes permiso/)
+  await assert.rejects(() => api.downloadEvidence('i1', 'e1'), /El adjunto no existe/)
+})
