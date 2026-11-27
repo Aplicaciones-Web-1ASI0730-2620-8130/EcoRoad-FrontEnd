@@ -6,6 +6,7 @@ function fromBackend(alert, fronts) {
     id: alert.id,
     projectId: location?.projectId || '', projectName: location?.projectName || 'Proyecto no disponible',
     sectionId: location?.sectionId || '', sectionName: location?.sectionName || 'Tramo no disponible',
+    workFrontName: location?.workFrontName || 'Frente no disponible',
     indicator: alert.parameter, value: alert.measuredValue, unit: alert.unit,
     thresholdLabel: `${alert.limitValue} ${alert.unit}`,
     risk: alert.severity?.toLowerCase() === 'critical' ? 'critical' : 'observation',
@@ -33,7 +34,7 @@ export function createAlertingBackendRepository({ baseUrl, fetchImpl = globalThi
     async listAlerts() {
       const ownedProjects = await projects.listProjects()
       fronts = new Map(ownedProjects.flatMap((project) => project.sections.flatMap((section) =>
-        (section.workFronts || []).map((front) => [front.id, { projectId: project.id, projectName: project.name, sectionId: section.id, sectionName: section.name }]))))
+        (section.workFronts || []).map((front) => [front.id, { projectId: project.id, projectName: project.name, sectionId: section.id, sectionName: section.name, workFrontName: front.name }]))))
       const alerts = await request('alerts')
       return alerts.filter((alert) => fronts.has(alert.workFrontId)).map((alert) => fromBackend(alert, fronts))
     },

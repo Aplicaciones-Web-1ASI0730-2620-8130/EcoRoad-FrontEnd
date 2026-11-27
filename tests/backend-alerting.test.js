@@ -22,6 +22,7 @@ test('real alerts belong to the selected company and acknowledgement uses the ba
   assert.equal(await store.loadAlerts(), true)
   assert.deepEqual(store.alerts.value.map((alert) => alert.id), ['a1'])
   assert.equal(store.alerts.value[0].sectionName, 'Tramo')
+  assert.equal(store.alerts.value[0].workFrontName, 'Frente')
   assert.equal(await store.acknowledge('a1', 'Ana'), true)
   assert.equal(calls.at(-1).url, 'http://localhost/api/alerts/a1/acknowledgement')
   assert.deepEqual(JSON.parse(calls.at(-1).body), { acknowledgedBy: 'Ana' })
