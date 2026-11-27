@@ -35,6 +35,8 @@ const alertUnit = ref('µg/m³')
 const timeBand = ref('Daytime')
 const alertLimit = ref('')
 const criticalExcess = ref('')
+const criticalValue = computed(() => finite(alertLimit.value) && finite(criticalExcess.value)
+  ? Number(alertLimit.value) + Number(criticalExcess.value) : null)
 const workFrontId = ref('')
 const alertValue = ref('')
 const lastMeasurement = ref(null)
@@ -164,7 +166,7 @@ onMounted(async () => {
         <section class="operations-panel"><h2>3. Regla y evaluación de alerta</h2><p>Las reglas se aplican por parámetro, franja horaria y frente de trabajo. Son independientes del perfil de medición.</p>
           <label>Parámetro de la regla<input v-model="alertParameter" maxlength="30" /></label><label>Unidad<input v-model="alertUnit" maxlength="20" /></label>
           <label>Franja horaria<select v-model="timeBand"><option value="Daytime">Diurna</option><option value="Nighttime">Nocturna</option></select></label>
-          <div class="operations-two"><label>Límite<input v-model="alertLimit" type="number" step="any" /></label><label>Exceso crítico<input v-model="criticalExcess" type="number" step="any" min="0" /></label></div>
+          <div class="operations-two"><label>Límite<input v-model="alertLimit" type="number" step="any" /></label><label>Incremento sobre el límite para nivel crítico<input v-model="criticalExcess" type="number" step="any" min="0" /></label></div><p v-if="criticalValue !== null" class="operations-note">Advertencia si supera {{ alertLimit }} {{ alertUnit }}; crítico desde {{ criticalValue }} {{ alertUnit }}. Un incremento de 0 hace crítica cualquier superación.</p>
           <Button label="Registrar regla" :loading="loading" @click="registerRule" /><p class="operations-note">Si ya existe una regla para el parámetro y franja, el backend rechazará un duplicado. No hay endpoint para listar reglas.</p>
           <h3>Evaluar un frente</h3><label>Frente de trabajo<select v-model="workFrontId"><option v-for="front in workFronts" :key="front.id" :value="front.id">{{ front.sectionName }} · {{ front.name }}</option></select></label>
           <label>Valor observado<input v-model="alertValue" type="number" step="any" /></label>
