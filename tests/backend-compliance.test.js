@@ -7,7 +7,7 @@ test('real report collects scoped evidence and uses request, generation and PDF 
   const project = { id: 'p1', companyId: 'c1', name: 'Ruta', sections: [{ id: 's1', startKilometer: 0, endKilometer: 1, workFronts: [{ id: 'f1' }] }] }
   const fetchImpl = async (url, options = {}) => {
     const parsed = new URL(url)
-    calls.push({ path: parsed.pathname, query: parsed.searchParams, method: options.method, body: options.body && JSON.parse(options.body) })
+    calls.push({ path: parsed.pathname, query: parsed.searchParams, method: options.method, headers: options.headers, body: options.body && JSON.parse(options.body) })
     let data
     if (parsed.pathname === '/api/projects/p1') data = project
     else if (parsed.pathname.endsWith('/history')) data = parsed.searchParams.get('parameterType') === 'AirQuality' ? [{ id: 'm1' }] : []
@@ -22,7 +22,7 @@ test('real report collects scoped evidence and uses request, generation and PDF 
     else assert.fail(`Unexpected request: ${url}`)
     return { ok: true, json: async () => data }
   }
-  const api = createComplianceBackendRepository({ baseUrl: 'http://localhost/api/', getCompanyId: () => 'c1', getCurrentUser: () => ({ id: 'u1' }), fetchImpl })
+  const api = createComplianceBackendRepository({ baseUrl: 'http://localhost/api/', getCompanyId: () => 'c1', getCurrentUser: () => ({ id: 'u1' }), getToken: () => 'session-token', fetchImpl })
   const evidence = await api.collectEvidence({ projectId: 'p1', from: '2026-11-01', to: '2026-11-14' })
   assert.deepEqual(evidence.monitoringRecordIds, ['m1'])
   assert.deepEqual(evidence.alertIds, ['a1'])
@@ -34,4 +34,5 @@ test('real report collects scoped evidence and uses request, generation and PDF 
   await api.generateReport('r1', evidence, 'firma interna')
   assert.deepEqual(calls.find((call) => call.path.endsWith('/generation')).body, { monitoringRecordIds: ['m1'], alertIds: ['a1'], incidentIds: ['i1'], fieldEvidenceIds: ['e1'], digitalSignature: 'firma interna' })
   assert.equal((await api.downloadDocument('r1')).size, 4)
+  assert.equal(calls.find((call) => call.path.endsWith('/document')).headers.Authorization, 'Bearer session-token')
 })

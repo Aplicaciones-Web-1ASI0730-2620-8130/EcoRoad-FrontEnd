@@ -1,14 +1,17 @@
 import { createProjectBackendRepository } from '../../projects/infrastructure/project-backend-repository.js'
+import { getSessionToken } from '../../iam/application/iam-session.js'
 
 const parameters = ['AirQuality', 'NoiseLevel', 'WaterQuality', 'Vibration']
 const uniqueIds = (items) => [...new Set(items.map((item) => item.id).filter(Boolean))]
 
-export function createComplianceBackendRepository({ baseUrl, getCompanyId, getCurrentUser, fetchImpl = globalThis.fetch }) {
+export function createComplianceBackendRepository({ baseUrl, getCompanyId, getCurrentUser, fetchImpl = globalThis.fetch, getToken = getSessionToken }) {
   const root = baseUrl.endsWith('/') ? baseUrl : `${baseUrl}/`
   const projects = createProjectBackendRepository({ baseUrl, getCompanyId, fetchImpl })
   async function request(path, { method = 'GET', body, pdf = false } = {}) {
+    const token = getToken()
     const response = await fetchImpl(new URL(path, root), {
-      method, headers: { Accept: pdf ? 'application/pdf' : 'application/json', ...(body ? { 'Content-Type': 'application/json' } : {}) },
+      method, headers: { Accept: pdf ? 'application/pdf' : 'application/json', ...(body ? { 'Content-Type': 'application/json' } : {}),
+        ...(token ? { Authorization: `Bearer ${token}` } : {}) },
       body: body ? JSON.stringify(body) : undefined,
     })
     if (!response.ok) {
