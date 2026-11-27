@@ -46,3 +46,35 @@ test('real incident workflow uses ASP.NET resources and reloads actions and evid
   assert.equal((await api.close('i1')).status, 'closed')
   assert.deepEqual(calls.find((call) => call.path.endsWith('/closure')).body, { closedBy: 'u1', notes: null })
 })
+
+test('real evidence uses authenticated multipart upload and download', async () => {
+  const calls = []
+  const fetchImpl = async (url, options = {}) => {
+    calls.push({ path: new URL(url).pathname, options })
+    if (new URL(url).pathname.endsWith('/evidence/upload')) {
+      assert.equal(options.headers.Authorization, 'Bearer token')
+      assert.equal(options.headers['Content-Type'], undefined)
+      assert.equal(options.body.get('notes'), 'Foto de campo')
+      assert.equal(options.body.get('file').name, 'foto.png')
+      return Response.json({ id: 'e1' }, { status: 201 })
+    }
+    if (new URL(url).pathname.endsWith('/evidence/e1/file')) {
+      assert.equal(options.headers.Authorization, 'Bearer token')
+      return new Response(new Uint8Array([137, 80, 78, 71]), { headers: { 'Content-Type': 'image/png' } })
+    }
+    return Response.json({ id: 'i1', companyId: 'c1', projectId: 'p1', sectionId: 's1',
+      severity: 'Warning', status: 'Assigned', correctiveActions: [], fieldEvidences: [
+        { id: 'e1', notes: 'Foto de campo', fileName: 'foto.png', contentType: 'image/png' },
+      ] })
+  }
+  const api = createIncidentBackendRepository({ baseUrl: 'http://localhost/api/',
+    getCompanyId: () => 'c1', getToken: () => 'token', getCurrentUser: () => ({ id: 'u1' }), fetchImpl })
+  const file = new Blob([new Uint8Array([137, 80, 78, 71])], { type: 'image/png' })
+  Object.defineProperty(file, 'name', { value: 'foto.png' })
+  const incident = await api.addEvidence('i1', 'Foto de campo', file)
+  assert.equal(incident.evidence[0].fileName, 'foto.png')
+  assert.equal((await api.downloadEvidence('i1', 'e1')).size, 4)
+  assert.deepEqual(calls.map((call) => call.path), [
+    '/api/incidents/i1/evidence/upload', '/api/incidents/i1', '/api/incidents/i1/evidence/e1/file',
+  ])
+})

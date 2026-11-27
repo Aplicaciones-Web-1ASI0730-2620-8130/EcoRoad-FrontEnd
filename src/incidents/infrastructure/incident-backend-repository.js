@@ -29,6 +29,27 @@ export function createIncidentBackendRepository({ baseUrl, getCompanyId, getToke
     if (!response.ok) throw new Error(payload?.message || `La operación de incidentes falló (HTTP ${response.status}).`)
     return payload
   }
+  async function uploadEvidence(id, note, file) {
+    const form = new FormData()
+    form.append('notes', note)
+    form.append('file', file, file.name)
+    const response = await fetchImpl(new URL(path(id, 'evidence/upload'), root), {
+      method: 'POST',
+      headers: { Accept: 'application/json', ...(getToken() ? { Authorization: `Bearer ${getToken()}` } : {}) },
+      body: form,
+    })
+    if (!response.ok) {
+      const payload = await response.json().catch(() => null)
+      throw new Error(payload?.message || `No se pudo adjuntar la evidencia (HTTP ${response.status}).`)
+    }
+  }
+  async function downloadEvidence(id, evidenceId) {
+    const response = await fetchImpl(new URL(`${path(id, 'evidence')}/${encodeURIComponent(evidenceId)}/file`, root), {
+      headers: { ...(getToken() ? { Authorization: `Bearer ${getToken()}` } : {}) },
+    })
+    if (!response.ok) throw new Error(`No se pudo descargar la evidencia (HTTP ${response.status}).`)
+    return response.blob()
+  }
   async function loadLocations() {
     const owned = await projects.listProjects()
     locations = new Map(owned.flatMap((project) => project.sections.map((section) => [section.id, {
@@ -85,10 +106,12 @@ export function createIncidentBackendRepository({ baseUrl, getCompanyId, getToke
       await request(actionPath(id, actionId, 'execution'), { method: 'POST' })
       return refresh(id)
     },
-    async addEvidence(id, note, fileUrl = null) {
-      await request(path(id, 'evidence'), { method: 'POST', body: { notes: note, fileUrl: fileUrl || null, registeredBy: actor() } })
+    async addEvidence(id, note, attachment = null) {
+      if (attachment && typeof attachment.arrayBuffer === 'function') await uploadEvidence(id, note, attachment)
+      else await request(path(id, 'evidence'), { method: 'POST', body: { notes: note, fileUrl: attachment || null, registeredBy: actor() } })
       return refresh(id)
     },
+    downloadEvidence,
     async resolve(id) { return normalize(await request(path(id, 'resolution'), { method: 'POST' })) },
     async close(id) { return normalize(await request(path(id, 'closure'), { method: 'POST', body: { closedBy: actor(), notes: null } })) },
   }
