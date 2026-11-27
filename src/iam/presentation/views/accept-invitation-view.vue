@@ -31,6 +31,7 @@ async function accept() {
     <h1>Invitación a EcoRoad</h1>
     <p v-if="invitation">{{ invitation.name }}, has sido invitado a la empresa {{ invitation.companyId }}.</p>
     <p v-if="accepted">Cuenta creada. Un administrador debe concederte acceso antes de que puedas ingresar.</p>
+    <p v-else-if="invitation?.status === 'Expired'" role="alert">Esta invitación venció. Solicita una nueva al administrador de la empresa.</p>
     <form v-else-if="invitation?.status === 'Pending'" @submit.prevent="accept">
       <label for="invite-password">Crea una contraseña</label>
       <input id="invite-password" v-model="password" type="password" autocomplete="new-password" required minlength="8" />
