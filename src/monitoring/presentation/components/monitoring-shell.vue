@@ -1,11 +1,37 @@
 <script setup>
 import { useRouter } from 'vue-router'
+import { onMounted, onUnmounted, ref } from 'vue'
 import { currentUser, signOut } from '../../../iam/application/iam-session.js'
+import { createAlertingBackendRepository } from '../../../alerting/infrastructure/alerting-backend-repository.js'
 import { useFakeApi } from '../../../shared/infrastructure/api-mode.js'
 import OperationalNav from './operational-nav.vue'
 import './monitoring.css'
 
 const router = useRouter()
+const criticalAlert = ref(null)
+const seenCriticalIds = new Set()
+let alertTimer
+const alertApi = !useFakeApi && typeof window !== 'undefined'
+  ? createAlertingBackendRepository({
+    baseUrl: import.meta.env?.VITE_ALERTING_API_URL || new URL('/api/', window.location.origin).href,
+    getCompanyId: () => currentUser.value?.companyId,
+  }) : null
+
+async function checkCriticalAlerts() {
+  if (currentUser.value?.roleId !== 'site_director' || !alertApi) return
+  try {
+    const alerts = (await alertApi.listAlerts()).filter((alert) => alert.risk === 'critical')
+    const newest = alerts.find((alert) => !seenCriticalIds.has(alert.id))
+    alerts.forEach((alert) => seenCriticalIds.add(alert.id))
+    if (newest) criticalAlert.value = newest
+  } catch { /* The alerts page displays connection errors when opened. */ }
+}
+onMounted(() => {
+  checkCriticalAlerts()
+  alertTimer = setInterval(checkCriticalAlerts, 30000)
+})
+onUnmounted(() => clearInterval(alertTimer))
+
 async function leave() {
   await signOut()
   await router.push('/iam/login')
@@ -28,6 +54,11 @@ async function leave() {
           <button type="button" class="iam-signout" @click="leave">Salir</button>
         </div>
       </header>
+      <div v-if="criticalAlert" class="monitoring-critical-notice" role="alert">
+        <span>Alerta crítica en {{ criticalAlert.projectName }} · {{ criticalAlert.sectionName }}</span>
+        <RouterLink :to="{ path: '/alerts', query: { alert: criticalAlert.id } }" @click="criticalAlert = null">Ver alerta</RouterLink>
+        <button type="button" aria-label="Cerrar aviso" @click="criticalAlert = null">×</button>
+      </div>
       <main class="monitoring-content"><slot /></main>
     </div>
   </div>
