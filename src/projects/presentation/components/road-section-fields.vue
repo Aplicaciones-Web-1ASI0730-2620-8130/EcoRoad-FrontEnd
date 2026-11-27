@@ -29,6 +29,7 @@ const change = (field, value) => emit('change', { ...props.section, [field]: val
       <small v-if="errors.endPk" class="project-field-error">{{ errors.endPk }}</small>
     </div>
   </div>
+  <small class="project-pk-help">PK significa punto kilométrico. Por ejemplo, 08+500 indica el kilómetro 8,5.</small>
   <small v-if="errors.range" class="project-field-error project-range-error">{{ errors.range }}</small>
   <div v-if="useFakeApi || prefix.startsWith('new-section')" class="project-field">
     <label :for="`${prefix}-front`">Frente de trabajo <b>*</b></label>

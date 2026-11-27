@@ -1,5 +1,6 @@
 <script setup>
 import { computed, onMounted, ref, watch } from 'vue'
+import { useRoute } from 'vue-router'
 import Button from 'primevue/button'
 import Message from 'primevue/message'
 import Tag from 'primevue/tag'
@@ -10,6 +11,7 @@ import { useAlerts } from '../../application/use-alerts.js'
 import { useFakeApi } from '../../../shared/infrastructure/api-mode.js'
 import '../alerting.css'
 
+const route = useRoute()
 const store = useAlerts()
 const selectedId = ref(null)
 const selected = computed(() => store.alerts.value.find((alert) => alert.id === selectedId.value) || null)
@@ -28,7 +30,21 @@ async function acknowledgeSelected() {
     ? (useFakeApi ? 'La atención se registró en la fake API.' : 'La atención se registró en el backend.') : ''
 }
 
-onMounted(() => store.loadAlerts())
+function focusAlertFromRoute() {
+  const alertId = route.query.alert
+  if (typeof alertId !== 'string' || !store.alerts.value.some((alert) => alert.id === alertId)) return
+  store.filters.value.projectId = 'all'
+  store.filters.value.risk = 'all'
+  store.filters.value.status = 'all'
+  store.filters.value.search = ''
+  selectedId.value = alertId
+}
+
+watch(() => route.query.alert, focusAlertFromRoute)
+onMounted(async () => {
+  await store.loadAlerts()
+  focusAlertFromRoute()
+})
 </script>
 
 <template>
