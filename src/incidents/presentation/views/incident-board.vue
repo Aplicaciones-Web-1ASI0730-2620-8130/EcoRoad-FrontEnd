@@ -11,17 +11,24 @@ import '../incidents.css'
 
 const store = useIncidents()
 const route = useRoute()
+const linkedAlertNotice = ref('')
 function focusIncidentFromAlert() {
   const alertId = route.query.alert
+  linkedAlertNotice.value = ''
   if (typeof alertId !== 'string') return
   const existing = store.incidents.value.find((incident) => incident.alertId === alertId)
   if (existing) {
     store.filters.value = { status: 'all', projectId: 'all', search: '' }
     store.selectedId.value = existing.id
+    assigneeId.value = existing.assignee?.id || ''
     createOpen.value = false
   } else if (can('manage_incidents') && store.alerts.value.some((alert) => alert.id === alertId)) {
     createDraft.alertId = alertId
     createOpen.value = true
+  } else if (!store.alerts.value.some((alert) => alert.id === alertId)) {
+    linkedAlertNotice.value = 'No se encontró una incidencia vinculada. La API solo ofrece alertas activas para abrir una nueva; consulta la bandeja o verifica el enlace.'
+  } else {
+    linkedAlertNotice.value = 'No tienes permiso para registrar una incidencia desde esta alerta.'
   }
 }
 onMounted(async () => { if (await store.load()) focusIncidentFromAlert() })
@@ -112,6 +119,7 @@ async function move(next) {
     <div class="monitoring-heading incident-heading"><div><span class="monitoring-eyebrow">RESPUESTA OPERATIVA</span><h1>Incidentes y remediación</h1><p>Asigna responsables, registra medidas correctivas y documenta la resolución ambiental.</p></div><Button v-if="can('manage_incidents')" label="Registrar incidente" icon="pi pi-plus" @click="createOpen = !createOpen" /></div>
     <div v-if="useFakeApi" class="incident-note" role="note"><i class="pi pi-info-circle" aria-hidden="true"></i> Fake API local: los cambios se conservan al recargar y se reinician al reiniciar el servidor.</div>
     <div v-if="store.error.value" class="incident-error" role="alert">{{ store.error.value }}</div>
+    <div v-if="linkedAlertNotice" class="incident-note" role="status">{{ linkedAlertNotice }}</div>
     <div v-if="feedback" class="incident-feedback" role="status">{{ feedback }}</div>
 
     <form v-if="createOpen" class="incident-panel incident-create" @submit.prevent="submitCreate"><div class="incident-panel-header"><h2>Nuevo incidente vinculado a una alerta</h2><button type="button" class="incident-text-button" @click="createOpen = false">Cancelar</button></div><div class="incident-create-grid"><label>Alerta ambiental<select v-model="createDraft.alertId" required><option value="" disabled>Selecciona una alerta sin incidente</option><option v-for="alert in availableAlerts" :key="alert.id" :value="alert.id">{{ alert.id }} · {{ alert.indicator }} · {{ alert.projectName }}</option></select></label><label>Descripción del impacto<textarea v-model="createDraft.description" required rows="2" placeholder="Describe lo detectado en el frente de trabajo"></textarea></label></div><Button label="Abrir incidente" type="submit" :disabled="!availableAlerts.length" /></form>
