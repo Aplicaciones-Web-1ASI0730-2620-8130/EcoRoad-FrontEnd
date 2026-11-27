@@ -1,5 +1,5 @@
 <script setup>
-import { computed, onMounted, reactive, ref } from 'vue'
+import { computed, onMounted, reactive, ref, watch } from 'vue'
 import { useRoute } from 'vue-router'
 import Button from 'primevue/button'
 import MonitoringShell from '../../../monitoring/presentation/components/monitoring-shell.vue'
@@ -11,15 +11,21 @@ import '../incidents.css'
 
 const store = useIncidents()
 const route = useRoute()
-onMounted(async () => {
-  await store.load()
+function focusIncidentFromAlert() {
   const alertId = route.query.alert
-  if (typeof alertId === 'string' && store.alerts.value.some((alert) => alert.id === alertId)) {
-    const existing = store.incidents.value.find((incident) => incident.alertId === alertId)
-    if (existing) store.selectedId.value = existing.id
-    else if (can('manage_incidents')) { createDraft.alertId = alertId; createOpen.value = true }
+  if (typeof alertId !== 'string') return
+  const existing = store.incidents.value.find((incident) => incident.alertId === alertId)
+  if (existing) {
+    store.filters.value = { status: 'all', projectId: 'all', search: '' }
+    store.selectedId.value = existing.id
+    createOpen.value = false
+  } else if (can('manage_incidents') && store.alerts.value.some((alert) => alert.id === alertId)) {
+    createDraft.alertId = alertId
+    createOpen.value = true
   }
-})
+}
+onMounted(async () => { if (await store.load()) focusIncidentFromAlert() })
+watch(() => route.query.alert, focusIncidentFromAlert)
 const statuses = Object.entries(INCIDENT_STATUSES)
 const counts = computed(() => Object.fromEntries(statuses.map(([status]) => [status, store.incidents.value.filter((item) => item.status === status).length])))
 const projects = computed(() => [...new Map(store.incidents.value.map((item) => [item.projectId, item.projectName])).entries()])
