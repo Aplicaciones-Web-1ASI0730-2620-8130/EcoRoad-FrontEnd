@@ -20,16 +20,16 @@ const change = (field, value) => emit('change', { ...props.section, [field]: val
   <div class="project-form-grid">
     <div class="project-field">
       <label :for="`${prefix}-start`">PK inicial <b>*</b></label>
-      <InputText :id="`${prefix}-start`" :model-value="section.startPk" placeholder="00+000" :invalid="!!errors.startPk || !!errors.range" @update:model-value="change('startPk', $event)" />
+      <InputText :id="`${prefix}-start`" :model-value="section.startPk" :aria-describedby="`${prefix}-pk-help`" placeholder="00+000" :invalid="!!errors.startPk || !!errors.range" @update:model-value="change('startPk', $event)" />
       <small v-if="errors.startPk" class="project-field-error">{{ errors.startPk }}</small>
     </div>
     <div class="project-field">
       <label :for="`${prefix}-end`">PK final <b>*</b></label>
-      <InputText :id="`${prefix}-end`" :model-value="section.endPk" placeholder="32+000" :invalid="!!errors.endPk || !!errors.range" @update:model-value="change('endPk', $event)" />
+      <InputText :id="`${prefix}-end`" :model-value="section.endPk" :aria-describedby="`${prefix}-pk-help`" placeholder="32+000" :invalid="!!errors.endPk || !!errors.range" @update:model-value="change('endPk', $event)" />
       <small v-if="errors.endPk" class="project-field-error">{{ errors.endPk }}</small>
     </div>
   </div>
-  <small class="project-pk-help">PK significa punto kilométrico. Por ejemplo, 08+500 indica el kilómetro 8,5.</small>
+  <small :id="`${prefix}-pk-help`" class="project-pk-help">PK es la progresiva medida desde el inicio del corredor: 08+500 significa 8 km y 500 m. Escribe solo 08+500, sin las letras PK; el valor final debe ser mayor que el inicial.</small>
   <small v-if="errors.range" class="project-field-error project-range-error">{{ errors.range }}</small>
   <div v-if="useFakeApi || prefix.startsWith('new-section')" class="project-field">
     <label :for="`${prefix}-front`">Frente de trabajo <b>*</b></label>
