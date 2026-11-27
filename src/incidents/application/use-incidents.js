@@ -60,6 +60,7 @@ export function createIncidentStore(api) {
     addAction: (id, description) => update(id, (target) => api.addAction(target, description)),
     addEvidence: (id, note, attachment) => update(id, (target) => api.addEvidence(target, note, attachment)),
     downloadEvidence: (id, evidenceId) => run(() => api.downloadEvidence(id, evidenceId)),
+    addComment: (id, text) => update(id, (target) => api.addComment(target, text)),
     startAction: (id, actionId) => update(id, (target) => api.startAction(target, actionId)),
     executeAction: (id, actionId) => update(id, (target) => api.executeAction(target, actionId)),
     resolve: (id) => update(id, api.resolve),

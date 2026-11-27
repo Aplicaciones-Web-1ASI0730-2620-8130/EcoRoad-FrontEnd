@@ -29,6 +29,7 @@ const createDraft = reactive({ alertId: '', description: '' })
 const assigneeId = ref('')
 const actionNote = ref('')
 const evidenceNote = ref('')
+const commentText = ref('')
 const evidenceFile = ref(null)
 const fileInputKey = ref(0)
 const feedback = ref('')
@@ -74,6 +75,12 @@ async function addEvidence() {
     feedback.value = 'Evidencia de campo registrada.'
   }
 }
+async function addComment() {
+  if (await store.addComment(selected.value.id, commentText.value.trim())) {
+    commentText.value = ''
+    feedback.value = 'Comentario registrado.'
+  }
+}
 async function changeAction(action, operation) {
   const success = operation === 'start' ? await store.startAction(selected.value.id, action.id) : await store.executeAction(selected.value.id, action.id)
   if (success) feedback.value = operation === 'start' ? 'Acción iniciada.' : 'Acción ejecutada.'
@@ -113,6 +120,7 @@ async function move(next) {
       <section v-if="can('manage_incidents') && ['pending', 'in_progress'].includes(selected.status)" class="incident-step"><h3>Asignar responsable</h3><select v-model="assigneeId" aria-label="Colaborador responsable"><option value="">Selecciona un colaborador</option><option v-for="user in store.collaborators.value.filter(item => item.access.status === 'active')" :key="user.id" :value="user.id">{{ user.name }}</option></select><Button label="Asignar y continuar" size="small" :disabled="!assigneeId" @click="assign" /></section>
       <section class="incident-step"><h3>Acciones correctivas <span>{{ selected.actions.length }}</span></h3><ul v-if="selected.actions.length"><li v-for="action in selected.actions" :key="action.id">{{ action.description }}<small>{{ formatDate(action.recordedAt) }}<template v-if="!useFakeApi"> · {{ action.status === 'executed' ? 'Ejecutada' : action.status === 'inprogress' ? 'En progreso' : 'Pendiente' }}</template></small><Button v-if="!useFakeApi && can('corrective_actions') && selected.status === 'in_progress' && action.status === 'assigned'" label="Iniciar" size="small" text @click="changeAction(action, 'start')" /><Button v-if="!useFakeApi && can('corrective_actions') && selected.status === 'in_progress' && action.status === 'inprogress'" label="Marcar ejecutada" size="small" text @click="changeAction(action, 'execute')" /></li></ul><p v-else>Aún no hay medidas registradas.</p><template v-if="can('corrective_actions') && selected.status === 'in_progress'"><textarea v-model="actionNote" rows="2" aria-label="Nueva acción correctiva" placeholder="Ej. Riego de vías o instalación de barreras acústicas"></textarea><Button label="Registrar acción" size="small" outlined :disabled="!actionNote.trim()" @click="addAction" /></template></section>
       <section class="incident-step"><h3>Evidencias de campo <span>{{ selected.evidence.length }}</span></h3><ul v-if="selected.evidence.length"><li v-for="evidence in selected.evidence" :key="evidence.id">{{ evidence.note }}<small>{{ formatDate(evidence.recordedAt) }}</small><a v-if="!useFakeApi && evidence.fileUrl && !evidence.fileName" class="incident-text-button" :href="evidence.fileUrl" target="_blank" rel="noopener noreferrer">Abrir evidencia</a><button v-if="(useFakeApi && evidence.attachment) || (!useFakeApi && evidence.fileName)" type="button" class="incident-text-button" :title="`SHA-256: ${evidence.attachment?.sha256 || evidence.sha256}`" @click="downloadEvidence(evidence)"><i class="pi pi-download" aria-hidden="true"></i> {{ evidence.attachment?.name || evidence.fileName }}</button></li></ul><p v-else>No hay evidencia documentada.</p><template v-if="can('field_evidence') && selected.status === 'in_progress'"><textarea v-model="evidenceNote" rows="2" aria-label="Nueva evidencia de campo" placeholder="Describe la foto, medición o verificación de campo"></textarea><input :key="fileInputKey" type="file" accept="image/png,image/jpeg,application/pdf" aria-label="Adjuntar evidencia (opcional)" @change="evidenceFile = $event.target.files?.[0] || null" /><small>PNG, JPG o PDF, hasta 2 MB. El archivo queda asociado al incidente y se puede descargar con una sesión autorizada.</small><Button label="Registrar evidencia" size="small" outlined :disabled="!evidenceNote.trim() || store.loading.value" @click="addEvidence" /></template></section>
+      <section v-if="!useFakeApi" class="incident-step"><h3>Comentarios <span>{{ selected.comments?.length || 0 }}</span></h3><ul v-if="selected.comments?.length"><li v-for="comment in selected.comments" :key="comment.id">{{ comment.text }}<small>{{ comment.authorId }} · {{ formatDate(comment.createdAt) }}</small></li></ul><p v-else>Aún no hay comentarios.</p><template v-if="can('manage_incidents') && selected.status !== 'closed'"><textarea v-model="commentText" rows="2" maxlength="1000" aria-label="Nuevo comentario" placeholder="Escribe una observación para el equipo"></textarea><Button label="Registrar comentario" size="small" outlined :disabled="!commentText.trim() || store.loading.value" @click="addComment" /></template></section>
       <div v-if="can('manage_incidents')" class="incident-close"><Button v-if="selected.status === 'in_progress'" label="Marcar resuelto" :disabled="!selected.actions.length || !selected.evidence.length || (!useFakeApi && selected.actions.some(action => action.status !== 'executed'))" @click="move('resolved')" /><Button v-else-if="selected.status === 'resolved'" label="Cerrar incidente" @click="move('closed')" /></div>
     </template><div v-else class="incident-empty">Selecciona un incidente para consultar su expediente.</div></aside></div>
   </MonitoringShell>

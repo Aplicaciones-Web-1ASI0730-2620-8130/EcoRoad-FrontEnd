@@ -112,6 +112,10 @@ export function createIncidentBackendRepository({ baseUrl, getCompanyId, getToke
       return refresh(id)
     },
     downloadEvidence,
+    async addComment(id, text) {
+      await request(path(id, 'comments'), { method: 'POST', body: { text } })
+      return refresh(id)
+    },
     async resolve(id) { return normalize(await request(path(id, 'resolution'), { method: 'POST' })) },
     async close(id) { return normalize(await request(path(id, 'closure'), { method: 'POST', body: { closedBy: actor(), notes: null } })) },
   }
