@@ -36,3 +36,16 @@ test('real project API filters the listing to the selected company', async () =>
   assert.deepEqual((await api.listProjects()).map((project) => project.id), ['own'])
   await assert.rejects(() => api.getProject('other'), /no disponible/)
 })
+
+test('real project API adds a work front to the selected section', async () => {
+  let captured
+  const fetchImpl = async (url, options) => {
+    captured = { url: String(url), ...options }
+    return Response.json({ id: 'front-2', name: 'Pavimentación', status: 'registered' }, { status: 201 })
+  }
+  const api = createProjectBackendRepository({ baseUrl: 'http://localhost:5080/api/', fetchImpl, getCompanyId: () => 'company-1', getToken: () => 'session-token' })
+  assert.equal((await api.addWorkFront('project-1', 'section-1', ' Pavimentación ')).id, 'front-2')
+  assert.equal(captured.url, 'http://localhost:5080/api/projects/project-1/sections/section-1/fronts')
+  assert.equal(captured.headers.Authorization, 'Bearer session-token')
+  assert.deepEqual(JSON.parse(captured.body), { name: 'Pavimentación', status: 'registered' })
+})

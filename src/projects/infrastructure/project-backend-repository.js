@@ -67,6 +67,9 @@ export function createProjectBackendRepository({ baseUrl, fetchImpl = globalThis
     updateSection: async (projectId, sectionId, input) => sectionFromBackend(await request(sectionPath(projectId, sectionId), {
       method: 'PUT', body: sectionBody(input),
     })),
+    addWorkFront: (projectId, sectionId, name) => request(`${sectionPath(projectId, sectionId)}/fronts`, {
+      method: 'POST', body: { name: name.trim(), status: 'registered' },
+    }),
     removeSection: async (projectId, sectionId) => {
       await request(sectionPath(projectId, sectionId), { method: 'DELETE' })
       return true

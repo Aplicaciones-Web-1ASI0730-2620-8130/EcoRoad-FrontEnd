@@ -9,10 +9,11 @@ import RoadSectionFields from '../components/road-section-fields.vue'
 import { ENVIRONMENTAL_STATUSES, PROJECT_TYPES } from '../../domain/road-project.js'
 import { useProjects } from '../../application/use-projects.js'
 import { useFakeApi } from '../../../shared/infrastructure/api-mode.js'
+import { currentUser } from '../../../iam/application/iam-session.js'
 
 const route = useRoute()
 const router = useRouter()
-const { findProject, loadProject, saveSection, removeSection, loading, error } = useProjects()
+const { findProject, loadProject, saveSection, removeSection, addWorkFront, loading, error } = useProjects()
 const project = computed(() => findProject(route.params.id))
 const typeLabel = computed(() => PROJECT_TYPES.find((type) => type.value === project.value?.type)?.label || '')
 onMounted(() => loadProject(route.params.id))
@@ -20,6 +21,8 @@ watch(() => route.params.id, (id) => { if (id) loadProject(id) })
 const sectionDraft = ref(null)
 const sectionErrors = ref({})
 const sectionNotice = ref('')
+const frontSectionId = ref(null)
+const frontName = ref('')
 
 function editSection(section = null) {
   sectionDraft.value = section ? { ...section } : { name: '', startPk: '', endPk: '', workFront: '' }
@@ -46,6 +49,14 @@ async function deleteSection(section) {
   if (await removeSection(project.value.id, section.id)) {
     if (sectionDraft.value?.id === section.id) sectionDraft.value = null
     sectionNotice.value = 'Tramo eliminado.'
+  }
+}
+async function submitFront() {
+  if (!frontName.value.trim() || !frontSectionId.value) return
+  if (await addWorkFront(project.value.id, frontSectionId.value, frontName.value)) {
+    frontSectionId.value = null
+    frontName.value = ''
+    sectionNotice.value = 'Frente de trabajo agregado.'
   }
 }
 </script>
@@ -85,9 +96,10 @@ async function deleteSection(section) {
               <span class="project-section-number">{{ String(index + 1).padStart(2, '0') }}</span>
               <div class="project-section-summary"><strong>{{ section.name }}</strong><span>PK {{ section.startPk }} a {{ section.endPk }}</span><small v-if="section.workFront">Frente: {{ section.workFront }}</small></div>
               <Tag value="Activo" severity="success" />
-              <div class="project-section-actions"><Button label="Editar" icon="pi pi-pencil" text size="small" :disabled="loading" @click="editSection(section)" /><Button label="Eliminar" icon="pi pi-trash" severity="danger" text size="small" :disabled="loading || (useFakeApi && project.sections.length === 1)" :title="project.sections.length === 1 ? 'El proyecto debe conservar un tramo' : ''" @click="deleteSection(section)" /></div>
+              <div class="project-section-actions"><Button v-if="!useFakeApi && currentUser?.permissions?.includes('manage_projects')" label="Agregar frente" icon="pi pi-plus" text size="small" :disabled="loading" @click="frontSectionId = section.id; frontName = ''" /><Button label="Editar" icon="pi pi-pencil" text size="small" :disabled="loading" @click="editSection(section)" /><Button label="Eliminar" icon="pi pi-trash" severity="danger" text size="small" :disabled="loading || (useFakeApi && project.sections.length === 1)" :title="project.sections.length === 1 ? 'El proyecto debe conservar un tramo' : ''" @click="deleteSection(section)" /></div>
             </article>
           </div>
+          <form v-if="frontSectionId" class="project-section-detail-editor" @submit.prevent="submitFront"><h3>Nuevo frente de trabajo</h3><label for="front-name">Nombre del frente</label><input id="front-name" v-model="frontName" required maxlength="100" placeholder="Ej. Movimiento de tierras" /><div class="project-form-actions"><Button type="button" label="Cancelar" severity="secondary" outlined @click="frontSectionId = null" /><Button type="submit" label="Agregar frente" :disabled="!frontName.trim()" :loading="loading" /></div></form>
           <form v-if="sectionDraft" class="project-section-detail-editor" novalidate @submit.prevent="submitSection">
             <h3>{{ sectionDraft.id ? 'Editar tramo' : 'Nuevo tramo' }}</h3>
             <RoadSectionFields :section="sectionDraft" :errors="sectionErrors" prefix="detail-section" @change="sectionDraft = $event" />

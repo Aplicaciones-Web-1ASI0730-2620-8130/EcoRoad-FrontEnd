@@ -100,6 +100,16 @@ export function createProjectsStore(api, getCompanyId = getDemoCompanyId) {
       if (index >= 0) project.sections.splice(index, 1)
       return true
     },
+    async addWorkFront(projectId, sectionId, name) {
+      const front = await run(() => api.addWorkFront(projectId, sectionId, name))
+      if (!front) return false
+      const section = projects.value.find((project) => project.id === projectId)?.sections.find((item) => item.id === sectionId)
+      if (section) {
+        section.workFronts = [...(section.workFronts || []), front]
+        section.workFront = section.workFronts.map((item) => item.name).join(', ')
+      }
+      return true
+    },
   }
 }
 
