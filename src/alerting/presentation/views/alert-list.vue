@@ -15,6 +15,8 @@ const route = useRoute()
 const store = useAlerts()
 const selectedId = ref(null)
 const selected = computed(() => store.alerts.value.find((alert) => alert.id === selectedId.value) || null)
+const linkedAlertUnavailable = computed(() => !useFakeApi && typeof route.query.alert === 'string' &&
+  !store.alerts.value.some((alert) => alert.id === route.query.alert))
 const acknowledgeBy = ref('Equipo EcoRoad')
 const feedback = ref('')
 const formattedDate = (date) => new Intl.DateTimeFormat('es-PE', { dateStyle: 'medium', timeStyle: 'short' }).format(new Date(date))
@@ -57,6 +59,7 @@ onMounted(async () => {
     <Message v-if="useFakeApi" severity="info" :closable="false" class="monitoring-demo-note">Simulación con mediciones y umbrales de ejemplo. Los cambios se conservan hasta detener la fake API.</Message>
     <Message v-if="feedback" severity="success" :closable="false" class="monitoring-demo-note">{{ feedback }}</Message>
     <Message v-if="store.error.value" severity="error" :closable="false" class="monitoring-demo-note">{{ store.error.value }} <button type="button" class="alerting-retry" @click="store.loadAlerts()">Reintentar</button></Message>
+    <Message v-else-if="linkedAlertUnavailable && !store.loading.value" severity="warn" :closable="false" class="monitoring-demo-note">La alerta solicitada no está en la bandeja actual. La API solo devuelve alertas activas; puede haber sido atendida o no estar disponible para este proyecto.</Message>
 
     <section class="alerting-filters" aria-label="Filtros de alertas">
       <label>Proyecto<select v-model="store.filters.value.projectId"><option value="all">Todos los proyectos</option><option v-for="project in store.projects.value" :key="project.id" :value="project.id">{{ project.name }}</option></select></label>
@@ -69,7 +72,7 @@ onMounted(async () => {
       <section class="alerting-list" aria-label="Listado de alertas">
         <div class="alerting-list-heading"><h2>Registro de alertas</h2><span>{{ store.visibleAlerts.value.length }} resultados</span></div>
         <div v-if="store.loading.value && !store.alerts.value.length" class="alerting-empty"><h3>Cargando alertas...</h3><p>Consultando la API.</p></div>
-        <div v-else-if="!store.visibleAlerts.value.length" class="alerting-empty"><i class="pi pi-check-circle" aria-hidden="true"></i><h3>Sin alertas para estos filtros</h3><p>Cambia los filtros para consultar otros registros.</p></div>
+        <div v-else-if="!store.visibleAlerts.value.length && !store.error.value" class="alerting-empty"><i class="pi pi-check-circle" aria-hidden="true"></i><h3>Sin alertas para estos filtros</h3><p>{{ useFakeApi ? 'Cambia los filtros para consultar otros registros.' : 'La API solo muestra alertas activas. Cambia los filtros para consultar otros registros disponibles.' }}</p></div>
         <button v-for="alert in store.visibleAlerts.value" :key="alert.id" type="button" class="alerting-card" :class="[`alerting-card--${alert.risk}`, { 'is-selected': selectedId === alert.id }]" :aria-pressed="selectedId === alert.id" @click="selectedId = alert.id; feedback = ''">
           <span class="alerting-card-top"><strong>{{ alert.id }}</strong><Tag :severity="RISK_LEVELS[alert.risk].severity" :value="RISK_LEVELS[alert.risk].label" /></span>
           <strong class="alerting-card-title">{{ alert.indicator }} · {{ alert.value }} {{ alert.unit }}</strong>
@@ -89,7 +92,7 @@ onMounted(async () => {
           <template v-if="selected.status === 'active'"><label class="alerting-ack-label">Atendida por<input v-model="acknowledgeBy" type="text" maxlength="80" /></label><Button label="Registrar atención" icon="pi pi-check" class="alerting-ack-button" :loading="store.loading.value" @click="acknowledgeSelected" /></template>
           <div v-else class="alerting-ack-record"><i class="pi pi-check-circle" aria-hidden="true"></i><div><strong>Atención registrada</strong><span>{{ selected.acknowledgedBy }} · {{ formattedDate(selected.acknowledgedAt) }}</span></div></div>
         </template>
-        <div v-else class="alerting-empty"><h3>Selecciona una alerta</h3><p>El detalle aparecerá aquí.</p></div>
+        <div v-else-if="!store.error.value" class="alerting-empty"><h3>Selecciona una alerta</h3><p>El detalle aparecerá aquí.</p></div>
       </section>
     </div>
   </MonitoringShell>
