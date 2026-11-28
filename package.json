@@ -3,11 +3,16 @@
   "version": "1.0.0",
   "description": "EcoRoad environmental monitoring SPA",
   "scripts": {
-    "dev": "node server/dev.mjs",
+    "dev": "vite --configLoader native",
     "api:fake": "node server/start.mjs",
     "build": "vite build --configLoader native",
     "preview": "vite preview",
-    "test": "node --test --test-isolation=none tests/*.test.js"
+    "test": "node --test --test-isolation=none tests/*.test.js",
+    "smoke:real": "node scripts/smoke-real-api.mjs",
+    "lint": "eslint .",
+    "format": "prettier --write .",
+    "format:check": "prettier --check .",
+    "dev:fake": "node server/dev.mjs"
   },
   "repository": {
     "type": "git",
@@ -29,7 +34,13 @@
     "vue-router": "^5.4.0"
   },
   "devDependencies": {
+    "@eslint/js": "^10.0.1",
     "@vitejs/plugin-vue": "^6.0.9",
+    "eslint": "^10.13.0",
+    "eslint-config-prettier": "^10.1.8",
+    "eslint-plugin-vue": "^10.12.0",
+    "globals": "^17.13.0",
+    "prettier": "^3.9.10",
     "vite": "^8.3.4"
   }
 }

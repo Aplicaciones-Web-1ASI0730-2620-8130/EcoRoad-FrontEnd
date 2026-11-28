@@ -9,10 +9,11 @@ import iamRoutes from './iam/presentation/iam-routes.js'
 import incidentRoutes from './incidents/presentation/incident-routes.js'
 import { createCommercialApiRepository } from './commercial/infrastructure/commercial-api-repository.js'
 import { canAccessOperationalModules } from './commercial/domain/commercial-model.js'
-import { getDemoCompanyId } from './projects/infrastructure/demo-company.js'
 import { restoreSession } from './iam/application/iam-session.js'
+import { useFakeApi } from './shared/infrastructure/api-mode.js'
+import { createCommercialBackendRepository } from './commercial/infrastructure/commercial-backend-repository.js'
 
-const commercialApi = createCommercialApiRepository({
+const commercialApi = (useFakeApi ? createCommercialApiRepository : createCommercialBackendRepository)({
   baseUrl: import.meta.env.VITE_COMMERCIAL_API_URL || new URL('/api/', window.location.origin).href,
 })
 
@@ -48,8 +49,9 @@ router.beforeEach(async (to) => {
   const protectedArea = ['/projects', '/monitoring', '/alerts', '/incidents', '/assets', '/compliance', '/iam/collaborators'].some((prefix) => to.path === prefix || to.path.startsWith(`${prefix}/`))
   if (!protectedArea) return true
   const user = await restoreSession()
-  if (!user || user.companyId !== getDemoCompanyId()) return { path: '/iam/login', query: { redirect: to.fullPath } }
-  const required = to.path.startsWith('/iam/') ? 'manage_users'
+  if (!user) return { path: '/iam/login', query: { redirect: to.fullPath } }
+  const required = to.path === '/projects/new' ? 'manage_projects'
+    : to.path.startsWith('/iam/') ? 'manage_users'
     : to.path.startsWith('/compliance') ? 'generate_reports'
       : to.path.startsWith('/incidents') ? ['manage_incidents', 'corrective_actions', 'field_evidence']
       : to.path.startsWith('/assets') ? 'consult_sensors'
@@ -57,7 +59,7 @@ router.beforeEach(async (to) => {
           : to.path.startsWith('/monitoring') ? 'consult_indicators' : 'view_projects'
   if (!(Array.isArray(required) ? required.some((permission) => user.permissions.includes(permission)) : user.permissions.includes(required))) return { path: '/iam/forbidden' }
   try {
-    const subscription = await commercialApi.getSubscription(getDemoCompanyId())
+    const subscription = await commercialApi.getSubscription(user.companyId)
     if (canAccessOperationalModules(subscription)) return true
     return { path: '/commercial/subscription', query: { access: 'required' } }
   } catch {

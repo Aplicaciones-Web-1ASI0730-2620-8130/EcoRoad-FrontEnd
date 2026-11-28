@@ -8,11 +8,12 @@ export const PERMISSIONS = Object.freeze({
   field_evidence: { label: 'Registrar evidencias', detail: 'Documentar hallazgos de campo' },
   generate_reports: { label: 'Generar reportes', detail: 'Crear reportes ambientales' },
   manage_users: { label: 'Administrar usuarios', detail: 'Invitar y modificar accesos' },
+  manage_projects: { label: 'Gestionar proyectos', detail: 'Crear proyectos y modificar sus tramos' },
 })
 
 export const ROLES = Object.freeze({
   company_admin: { label: 'Administrador de empresa', permissions: Object.keys(PERMISSIONS) },
-  site_director: { label: 'Director de obra', permissions: ['view_projects', 'consult_sensors', 'consult_indicators', 'consult_alerts', 'manage_incidents', 'corrective_actions', 'generate_reports'] },
+  site_director: { label: 'Director de obra', permissions: ['view_projects', 'manage_projects', 'consult_sensors', 'consult_indicators', 'consult_alerts', 'manage_incidents', 'corrective_actions', 'generate_reports'] },
   environmental_engineer: { label: 'Ingeniero ambiental', permissions: ['view_projects', 'consult_sensors', 'consult_indicators', 'consult_alerts', 'manage_incidents', 'generate_reports'] },
   inspector: { label: 'Inspector', permissions: ['view_projects', 'consult_sensors', 'consult_indicators', 'consult_alerts', 'manage_incidents', 'field_evidence'] },
   field_collaborator: { label: 'Colaborador de campo', permissions: ['view_projects', 'consult_alerts', 'field_evidence'] },
