@@ -20,6 +20,7 @@ Si el backend usa otro puerto, agrega `API_PROXY_TARGET=http://127.0.0.1:<puerto
 | `npm run dev:fake` | Frontend y API simulada local |
 | `npm run smoke:real` | Comprobación de solo lectura del backend |
 | `npm test` | Pruebas de dominio, API simulada y contratos HTTP |
+| `npm run seed:demo` | Carga 3 proyectos DEMO completos en el backend real (ver Datos de demostración) |
 | `npm run lint` | Análisis estático |
 | `npm run build` | Compilación de producción |
 
@@ -37,11 +38,25 @@ El modo simulado usa datos en memoria. Para activarlo con `npm run dev` configur
 
 Las pantallas con API real presentan únicamente los campos que ofrece el backend. Las pruebas automatizadas usan respuestas simuladas para verificar el contrato; `smoke:real` comprueba rutas de lectura del servidor en ejecución. Para verificar cambios de estado, usa la interfaz con una empresa de prueba.
 
+## Datos de demostración
+
+`npm run seed:demo` carga en el backend real tres proyectos identificables como DEMO: `DEMO-CLN-01`, `DEMO-CHL-02` y `DEMO-MAL-03`. Para cada uno registra tramos con PK, puntos de monitoreo, sensores (asignación, calibración y activación), mediciones, una alerta, una incidencia con responsable, acción correctiva, comentario y evidencia en PDF, y genera el reporte de cumplimiento, que guarda en `demo-reports/`.
+
+```bash
+ECOROAD_EMAIL=usuario@empresa.pe ECOROAD_PASSWORD=<clave> npm run seed:demo
+```
+
+Variables opcionales: `ECOROAD_API_URL` (por defecto la API desplegada) y `ECOROAD_OUT` (carpeta de los PDF). El script omite los proyectos cuyo código ya existe, así que puede ejecutarse varias veces. La cuenta necesita permisos para crear proyectos, activos, mediciones, incidencias y reportes. Los datos quedan en la base MySQL del entorno al que apunta la API, por lo que conviene usarlo solo con una empresa de prueba.
+
+## Enlaces desde la landing
+
+La landing abre `/commercial/register?segment=<tipo>&plan=<base|professional|enterprise>`. El formulario deja preseleccionados el tipo de empresa y el plan cuando los valores son válidos y los ignora en caso contrario. Con el backend real solo existen los tipos `Construction` y `EnvironmentalConsulting`, por lo que el segmento `maintenance` de la landing no preselecciona tipo.
+
 ## Límites actuales del backend
 
 - La API de alertas lista solo alertas activas. No hay consulta de reglas registradas.
-- La API de cumplimiento permite generar un PDF con identificadores y cantidades, pero no ofrece un listado de reportes ni verifica criptográficamente el texto de firma.
-- La API de incidentes almacena una URL de evidencia; no ofrece subida ni descarga de archivos.
+- La API de cumplimiento permite generar un PDF con identificadores y cantidades, pero no ofrece un listado de reportes ni verifica criptográficamente el texto de firma. El PDF sirve para contrastar referencias y cantidades y no es una certificación de cumplimiento ambiental.
+- Las incidencias admiten evidencias PNG, JPEG o PDF de hasta 2 MB con consulta y descarga autorizadas por empresa.
 - El estado de cumplimiento de un proyecto se puede actualizar, pero no consultar con el contrato actual.
 
 La API simulada y sus contratos de demostración permanecen en `server/` y `docs/` para desarrollo y pruebas.
