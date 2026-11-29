@@ -6,7 +6,7 @@ import InputText from 'primevue/inputtext'
 import Checkbox from 'primevue/checkbox'
 import Message from 'primevue/message'
 import CommercialHeader from '../components/commercial-header.vue'
-import { COMPANY_TYPES, PLANS } from '../../domain/commercial-model.js'
+import { COMPANY_TYPES, PLANS, resolveRegistrationPrefill } from '../../domain/commercial-model.js'
 import { useFakeApi } from '../../../shared/infrastructure/api-mode.js'
 import { useCommercial } from '../../application/use-commercial.js'
 
@@ -28,9 +28,7 @@ const form = reactive({
 const errors = ref({})
 
 // The landing page sends ?segment= and ?plan= so each call-to-action opens a prefilled form.
-const segmentType = COMPANY_TYPES.find((type) => type.value.toLowerCase() === String(route.query.segment || '').toLowerCase())
-if (segmentType) form.companyType = segmentType.value
-if (PLANS.some((plan) => plan.id === route.query.plan)) form.planId = route.query.plan
+Object.assign(form, resolveRegistrationPrefill(route.query))
 
 onMounted(() => commercial.refresh())
 
