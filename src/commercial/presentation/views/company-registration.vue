@@ -1,6 +1,6 @@
 <script setup>
 import { onMounted, reactive, ref } from 'vue'
-import { useRouter } from 'vue-router'
+import { useRoute, useRouter } from 'vue-router'
 import Button from 'primevue/button'
 import InputText from 'primevue/inputtext'
 import Checkbox from 'primevue/checkbox'
@@ -11,6 +11,7 @@ import { useFakeApi } from '../../../shared/infrastructure/api-mode.js'
 import { useCommercial } from '../../application/use-commercial.js'
 
 const router = useRouter()
+const route = useRoute()
 const commercial = useCommercial()
 const form = reactive({
   companyName: '',
@@ -25,6 +26,11 @@ const form = reactive({
   acceptedTerms: false,
 })
 const errors = ref({})
+
+// The landing page sends ?segment= and ?plan= so each call-to-action opens a prefilled form.
+const segmentType = COMPANY_TYPES.find((type) => type.value.toLowerCase() === String(route.query.segment || '').toLowerCase())
+if (segmentType) form.companyType = segmentType.value
+if (PLANS.some((plan) => plan.id === route.query.plan)) form.planId = route.query.plan
 
 onMounted(() => commercial.refresh())
 
