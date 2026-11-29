@@ -12,7 +12,8 @@
     "lint": "eslint .",
     "format": "prettier --write .",
     "format:check": "prettier --check .",
-    "dev:fake": "node server/dev.mjs"
+    "dev:fake": "node server/dev.mjs",
+    "seed:demo": "node scripts/seed-demo-data.mjs"
   },
   "repository": {
     "type": "git",
