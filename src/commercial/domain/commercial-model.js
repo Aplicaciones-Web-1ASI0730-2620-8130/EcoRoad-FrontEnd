@@ -21,6 +21,18 @@ export const SUBSCRIPTION_STATUS = Object.freeze({
   EXPIRED: 'expired',
 })
 
+// The landing page links to /commercial/register?segment=<type>&plan=<id>.
+// Unknown values are ignored so a malformed link never breaks the form.
+export function resolveRegistrationPrefill(query = {}) {
+  const read = (value) => String(Array.isArray(value) ? value[0] : (value ?? '')).trim().toLowerCase()
+  const prefill = {}
+  const companyType = COMPANY_TYPES.find((type) => type.value.toLowerCase() === read(query.segment))
+  if (companyType) prefill.companyType = companyType.value
+  const plan = PLANS.find((item) => item.id === read(query.plan))
+  if (plan) prefill.planId = plan.id
+  return prefill
+}
+
 export function validateCompanyRegistration(input) {
   const errors = {}
   if (!input.companyName?.trim()) errors.companyName = 'Ingresa la razón social.'
